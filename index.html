@@ -591,11 +591,29 @@
               </label>
             </div>
 
-            <!-- Live Mic Speech-to-Text -->
-            <button id="micCaptionBtn" type="button" class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 transition cursor-pointer flex items-center justify-center gap-2">
-              <span id="micDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
-              <span id="micBtnText">Start Live Mic Captions</span>
-            </button>
+            <!-- Auto-Generate Captions from Video / Live Mic -->
+            <div class="space-y-1.5">
+              <button id="autoGenVideoBtn" type="button" class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+                <span id="autoGenIcon">✨</span>
+                <span id="autoGenBtnText">Auto-Generate Subtitles (Play Video)</span>
+              </button>
+              <button id="micCaptionBtn" type="button" class="w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 transition cursor-pointer flex items-center justify-center gap-2">
+                <span id="micDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+                <span id="micBtnText">Live Mic Captions Only</span>
+              </button>
+              <p id="autoGenStatus" class="hidden text-[10px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 rounded-lg px-2 py-1 leading-snug"></p>
+            </div>
+
+            <!-- Import existing .SRT / .VTT -->
+            <div class="flex items-center gap-1.5">
+              <label for="importSrtInput" class="flex-1 text-center py-1.5 px-2 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/15 text-gray-100 transition cursor-pointer">
+                Import .SRT / .VTT
+              </label>
+              <input id="importSrtInput" type="file" accept=".srt,.vtt,text/plain,text/vtt" class="hidden" />
+              <button id="exportVttBtn" type="button" class="py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/15 text-cyan-300 transition cursor-pointer">
+                .VTT
+              </button>
+            </div>
 
             <!-- Quick Script -> Auto-Timed Captions -->
             <div class="space-y-1.5 pt-1 border-t border-white/10">
@@ -742,6 +760,11 @@
           <!-- Audio / Music Track -->
           <div id="audioTrack" class="relative h-8 mt-1.5 rounded-lg bg-[#0d1418] border border-white/5 flex items-center overflow-hidden">
             <div class="text-[10px] text-gray-500 px-3">Audio track empty — add music in the Audio tab.</div>
+          </div>
+
+          <!-- Captions / Subtitles Track -->
+          <div id="captionTrack" class="relative h-6 mt-1.5 rounded-lg bg-[#14121b] border border-white/5 flex items-center overflow-hidden">
+            <div class="text-[10px] text-gray-500 px-3">CC track empty — generate or import subtitles in CC tab.</div>
           </div>
 
           <!-- Global Playhead Line -->
@@ -970,6 +993,12 @@
     const exportSrtBtn = document.getElementById('exportSrtBtn');
     const clearCaptionsBtn = document.getElementById('clearCaptionsBtn');
     const captionCueList = document.getElementById('captionCueList');
+    const autoGenVideoBtn = document.getElementById('autoGenVideoBtn');
+    const autoGenBtnText = document.getElementById('autoGenBtnText');
+    const autoGenStatus = document.getElementById('autoGenStatus');
+    const importSrtInput = document.getElementById('importSrtInput');
+    const exportVttBtn = document.getElementById('exportVttBtn');
+    const captionTrack = document.getElementById('captionTrack');
 
     // Save / Load Project
     const saveStatusBadge = document.getElementById('saveStatusBadge');
@@ -1869,6 +1898,20 @@
           <span class="truncate">${label}</span>
           <span class="text-[10px] tabular-nums text-emerald-300 ml-2">${state.audio.muted ? 'Muted' : Math.round(state.audio.volume * 100) + '%'}</span>
         </div>`;
+      }
+
+      // Render Captions / Subtitles track lane
+      if (state.captions.cues.length === 0 || total <= 0) {
+        captionTrack.innerHTML = `<div class="text-[10px] text-gray-500 px-3">CC track empty — generate or import subtitles in CC tab.</div>`;
+      } else {
+        captionTrack.innerHTML = state.captions.cues.map((q) => {
+          const leftPct = Math.max(0, Math.min(100, (q.start / total) * 100));
+          const widthPct = Math.max(1.5, Math.min(100 - leftPct, ((q.end - q.start) / total) * 100));
+          return `<div title="${escapeHtml(q.text)}" class="absolute top-0.5 bottom-0.5 rounded bg-amber-400/25 border border-amber-300/50 px-1.5 flex items-center text-[9px] text-amber-100 truncate cursor-pointer" data-cc-seek="${q.start}" style="left:${leftPct}%;width:${widthPct}%;">${escapeHtml(q.text)}</div>`;
+        }).join('');
+        captionTrack.querySelectorAll('[data-cc-seek]').forEach((el) => {
+          el.addEventListener('click', () => seekToTimeline(parseFloat(el.dataset.ccSeek)));
+        });
       }
 
       videoTrack.querySelectorAll('.track-clip').forEach((el) => {
@@ -2827,6 +2870,7 @@
         return;
       }
 
+      renderTimeline();
       captionCueList.innerHTML = cues.map((q) => `
         <div class="rounded-lg bg-white/[0.04] border border-white/10 p-2 space-y-1">
           <div class="flex items-center justify-between text-[10px] text-gray-400 tabular-nums">
@@ -3191,6 +3235,163 @@
       };
       reader.readAsText(file);
       loadProjectInput.value = '';
+    });
+
+    // --- Auto-Generate Subtitles from Video Playback + Speech Recognition ---
+    let isAutoGenerating = false;
+    let autoGenRec = null;
+
+    function stopAutoGenerate() {
+      isAutoGenerating = false;
+      if (autoGenRec) {
+        try { autoGenRec.stop(); } catch (_) {}
+        autoGenRec = null;
+      }
+      autoGenBtnText.textContent = 'Auto-Generate Subtitles (Play Video)';
+      autoGenStatus.classList.add('hidden');
+      pausePlayback();
+    }
+
+    autoGenVideoBtn.addEventListener('click', () => {
+      if (isAutoGenerating) {
+        stopAutoGenerate();
+        showToast('Auto subtitle generation stopped.');
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        autoGenStatus.classList.remove('hidden');
+        autoGenStatus.textContent = 'Speech Recognition not supported in this browser. Open in Chrome/Edge, or paste a script / import .SRT below.';
+        showToast('Open in Chrome/Edge for live auto-captions, or use Script / Import .SRT.');
+        return;
+      }
+      if (state.clips.length === 0) {
+        showToast('Please load a video clip first.');
+        return;
+      }
+
+      autoGenRec = new SR();
+      autoGenRec.lang = state.captions.lang;
+      autoGenRec.continuous = true;
+      autoGenRec.interimResults = true;
+      let segStart = 0;
+
+      autoGenRec.onstart = () => {
+        isAutoGenerating = true;
+        segStart = state.timelineTime;
+        autoGenBtnText.textContent = 'Stop Auto-Generate';
+        autoGenStatus.classList.remove('hidden');
+        autoGenStatus.textContent = `Listening (${state.captions.lang}) while playing video... Keep speaker volume clear or speak into mic.`;
+        if (state.timelineTime >= totalDuration() - 0.5) seekToTimeline(0);
+        startPlayback();
+      };
+
+      autoGenRec.onresult = (event) => {
+        const res = event.results[event.results.length - 1];
+        if (!res || !res[0] || !res[0].transcript) return;
+        const transcript = res[0].transcript.trim();
+        if (res.isFinal) {
+          const end = Math.max(segStart + 1.0, state.timelineTime);
+          state.captions.cues.push({ id: nextCueId++, start: segStart, end, text: transcript });
+          state.captions.cues.sort((a, b) => a.start - b.start);
+          segStart = state.timelineTime;
+          renderCaptionCues();
+          renderCurrentFrame();
+          scheduleAutoSave();
+        } else {
+          autoGenStatus.textContent = `Hearing: "${transcript}"`;
+        }
+      };
+
+      autoGenRec.onerror = (ev) => {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          autoGenStatus.textContent = 'Microphone permission blocked. Allow mic access in browser settings or use Script / Import .SRT.';
+          stopAutoGenerate();
+        }
+      };
+
+      autoGenRec.onend = () => {
+        if (isAutoGenerating) {
+          // Auto-restart while still playing
+          try { autoGenRec.start(); } catch (_) { stopAutoGenerate(); }
+        }
+      };
+
+      try {
+        autoGenRec.start();
+      } catch (_) {
+        showToast('Could not start Speech Recognition.');
+      }
+    });
+
+    // --- Import .SRT / .VTT Subtitle File Parser ---
+    function parseTimestamp(str) {
+      const clean = str.trim().replace(',', '.');
+      const parts = clean.split(':').map(Number);
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return 0;
+    }
+
+    importSrtInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || '').replace(/\r/g, '');
+        const blocks = raw.replace(/^WEBVTT[^\n]*\n+/, '').split(/\n{2,}/);
+        const parsed = [];
+        blocks.forEach((b) => {
+          const lines = b.split('\n').map((l) => l.trim()).filter(Boolean);
+          if (lines.length < 2) return;
+          const timeIdx = lines.findIndex((l) => l.includes('-->'));
+          if (timeIdx === -1) return;
+          const [sStr, eStr] = lines[timeIdx].split('-->');
+          const text = lines.slice(timeIdx + 1).join(' ').trim();
+          if (text) {
+            parsed.push({
+              id: nextCueId++,
+              start: parseTimestamp(sStr),
+              end: parseTimestamp(eStr.split(/\s+/)[0]),
+              text,
+            });
+          }
+        });
+        if (parsed.length === 0) {
+          showToast('No valid subtitle cues found in file.');
+          return;
+        }
+        state.captions.cues = parsed.sort((a, b) => a.start - b.start);
+        state.captions.enabled = true;
+        captionsEnabled.checked = true;
+        renderCaptionCues();
+        renderCurrentFrame();
+        scheduleAutoSave();
+        showToast(`Imported ${parsed.length} subtitles from ${file.name}!`);
+      };
+      reader.readAsText(file, 'utf-8');
+      importSrtInput.value = '';
+    });
+
+    // --- Export .VTT Subtitle File ---
+    exportVttBtn.addEventListener('click', () => {
+      if (state.captions.cues.length === 0) {
+        showToast('Generate or add captions before exporting .VTT');
+        return;
+      }
+      const vtt = 'WEBVTT\n\n' + state.captions.cues.map((q) =>
+        `${toSrtTime(q.start).replace(',', '.')} --> ${toSrtTime(q.end).replace(',', '.')}\n${q.text}`
+      ).join('\n\n');
+      const blob = new Blob([vtt], { type: 'text/vtt;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AmanVideoEditorPro_Subtitles_${state.captions.lang}.vtt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('Downloaded .VTT subtitle file!');
     });
 
     // Init
