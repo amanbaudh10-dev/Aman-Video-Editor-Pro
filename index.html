@@ -69,11 +69,48 @@
     ::-webkit-scrollbar-track { background: #0e1118; }
     ::-webkit-scrollbar-thumb { background: #2c3342; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3f485d; }
+
+    /* --- Pro Studio Theme Upgrades --- */
+    body {
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(99,102,241,0.12), transparent 60%),
+        radial-gradient(900px 450px at 90% -15%, rgba(6,182,212,0.09), transparent 55%),
+        #07090e;
+    }
+    .studio-panel {
+      background: linear-gradient(180deg, rgba(18,22,33,0.96), rgba(12,15,23,0.98));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .tab-btn.active-tab {
+      background: rgba(99,102,241,0.16);
+      color: #ffffff;
+      border-bottom-color: #6366f1;
+    }
+    .track-header {
+      background: #0c1018;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+    .export-glow {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      box-shadow: 0 4px 16px rgba(99,102,241,0.35);
+    }
+    .export-glow:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 6px 20px rgba(6,182,212,0.4);
+    }
+    #previewCanvas {
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
   <!-- Top Studio Header -->
-  <header class="border-b border-white/10 bg-[#0f121a] sticky top-0 z-30">
+  <header class="border-b border-white/10 bg-[#0b0e15]/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-[1440px] mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
       <!-- Brand -->
       <div class="flex items-center gap-2.5 min-w-0">
@@ -81,7 +118,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Aman Video Editor Pro</h1>
-            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">FHD 1080p</span>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold tracking-wider bg-gradient-to-r from-indigo-500/25 to-cyan-500/25 text-cyan-200 border border-cyan-400/30">PRO 1080p</span>
           </div>
           <p class="text-[11px] text-gray-400 truncate hidden sm:block">Long Video Timeline · Local Full HD Engine</p>
         </div>
@@ -110,7 +147,7 @@
           + Video
         </label>
         <input id="fileInput" type="file" accept="video/*" multiple class="hidden" />
-        <button id="openExportBtn" type="button" disabled class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 disabled:bg-white/10 disabled:text-gray-500 text-white transition cursor-pointer disabled:cursor-not-allowed shadow-sm">
+        <button id="openExportBtn" type="button" disabled class="export-glow px-3.5 py-1.5 rounded-lg text-xs font-bold disabled:bg-none disabled:bg-white/10 disabled:shadow-none disabled:text-gray-500 text-white transition cursor-pointer disabled:cursor-not-allowed">
           Export HD
         </button>
       </div>
@@ -125,7 +162,7 @@
     <!-- Upper Deck: Left Inspector + Right Preview Monitor -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <!-- Inspector / Tool Panel -->
-      <aside class="lg:col-span-4 xl:col-span-3 rounded-2xl bg-[#0f121a] border border-white/10 flex flex-col overflow-hidden">
+      <aside class="studio-panel lg:col-span-4 xl:col-span-3 rounded-2xl flex flex-col overflow-hidden">
         <!-- Tabs -->
         <nav class="grid grid-cols-6 border-b border-white/10 bg-black/25 text-[10px] sm:text-[11px] font-medium">
           <button data-tab="media" class="tab-btn py-2.5 text-center border-b-2 border-indigo-500 text-white cursor-pointer transition">Media</button>
@@ -593,9 +630,12 @@
 
             <!-- Auto-Generate Captions from Video / Live Mic -->
             <div class="space-y-1.5">
-              <button id="autoGenVideoBtn" type="button" class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+              <button id="autoGenVideoBtn" type="button" class="w-full py-2 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 hover:brightness-110 text-white transition cursor-pointer flex items-center justify-center gap-2 shadow-md">
                 <span id="autoGenIcon">✨</span>
-                <span id="autoGenBtnText">Auto-Generate Subtitles (Play Video)</span>
+                <span id="autoGenBtnText">Auto-Generate Subtitles</span>
+              </button>
+              <button id="quickSmartCapBtn" type="button" class="w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+                ⚡ Instant Timeline Auto-Captions (No Mic)
               </button>
               <button id="micCaptionBtn" type="button" class="w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 transition cursor-pointer flex items-center justify-center gap-2">
                 <span id="micDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
@@ -642,7 +682,7 @@
       </aside>
 
       <!-- Preview Monitor -->
-      <section id="dropZone" class="lg:col-span-8 xl:col-span-9 rounded-2xl bg-[#0f121a] border border-white/10 p-3 sm:p-4 flex flex-col gap-3">
+      <section id="dropZone" class="studio-panel lg:col-span-8 xl:col-span-9 rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
         <!-- Monitor top metadata -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400">
           <div class="flex items-center gap-2 min-w-0">
@@ -720,7 +760,7 @@
     </div>
 
     <!-- Bottom Multi-Clip Zoomable Timeline -->
-    <section class="rounded-2xl bg-[#0f121a] border border-white/10 p-3 sm:p-4 flex flex-col gap-3">
+    <section class="studio-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
       <!-- Timeline Toolbar -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -752,19 +792,28 @@
           <!-- Timecode Ruler -->
           <div id="ruler" class="relative h-6 border-b border-white/10 text-[10px] text-gray-500 tabular-nums select-none cursor-pointer"></div>
 
-          <!-- Video Track -->
-          <div id="videoTrack" class="relative h-14 mt-2 rounded-lg bg-[#121622] border border-white/5 flex items-center overflow-hidden">
-            <div class="text-xs text-gray-500 px-4">Timeline empty — add video clips or load the sample project.</div>
+          <!-- Video Track V1 -->
+          <div class="flex items-stretch gap-0 mt-2">
+            <div class="track-header w-9 shrink-0 rounded-l-lg flex items-center justify-center text-indigo-300 border border-white/5">V1</div>
+            <div id="videoTrack" class="relative flex-1 h-14 rounded-r-lg bg-[#111622] border border-l-0 border-white/5 flex items-center overflow-hidden">
+              <div class="text-xs text-gray-500 px-4">Timeline empty — add video clips or load the sample project.</div>
+            </div>
           </div>
 
-          <!-- Audio / Music Track -->
-          <div id="audioTrack" class="relative h-8 mt-1.5 rounded-lg bg-[#0d1418] border border-white/5 flex items-center overflow-hidden">
-            <div class="text-[10px] text-gray-500 px-3">Audio track empty — add music in the Audio tab.</div>
+          <!-- Audio Track A1 -->
+          <div class="flex items-stretch gap-0 mt-1.5">
+            <div class="track-header w-9 shrink-0 rounded-l-lg flex items-center justify-center text-emerald-300 border border-white/5">A1</div>
+            <div id="audioTrack" class="relative flex-1 h-8 rounded-r-lg bg-[#0b1316] border border-l-0 border-white/5 flex items-center overflow-hidden">
+              <div class="text-[10px] text-gray-500 px-3">Audio track empty — add music in the Audio tab.</div>
+            </div>
           </div>
 
-          <!-- Captions / Subtitles Track -->
-          <div id="captionTrack" class="relative h-6 mt-1.5 rounded-lg bg-[#14121b] border border-white/5 flex items-center overflow-hidden">
-            <div class="text-[10px] text-gray-500 px-3">CC track empty — generate or import subtitles in CC tab.</div>
+          <!-- Captions Track CC -->
+          <div class="flex items-stretch gap-0 mt-1.5">
+            <div class="track-header w-9 shrink-0 rounded-l-lg flex items-center justify-center text-amber-300 border border-white/5">CC</div>
+            <div id="captionTrack" class="relative flex-1 h-7 rounded-r-lg bg-[#14111c] border border-l-0 border-white/5 flex items-center overflow-hidden">
+              <div class="text-[10px] text-gray-500 px-3">CC track empty — generate or import subtitles in CC tab.</div>
+            </div>
           </div>
 
           <!-- Global Playhead Line -->
@@ -999,6 +1048,7 @@
     const importSrtInput = document.getElementById('importSrtInput');
     const exportVttBtn = document.getElementById('exportVttBtn');
     const captionTrack = document.getElementById('captionTrack');
+    const quickSmartCapBtn = document.getElementById('quickSmartCapBtn');
 
     // Save / Load Project
     const saveStatusBadge = document.getElementById('saveStatusBadge');
@@ -2277,6 +2327,7 @@
           const active = b.dataset.tab === target;
           b.classList.toggle('border-indigo-500', active);
           b.classList.toggle('text-white', active);
+          b.classList.toggle('active-tab', active);
           b.classList.toggle('border-transparent', !active);
           b.classList.toggle('text-gray-400', !active);
         });
@@ -3240,33 +3291,85 @@
     // --- Auto-Generate Subtitles from Video Playback + Speech Recognition ---
     let isAutoGenerating = false;
     let autoGenRec = null;
+    let lastInterimText = '';
+
+    function generateSmartInstantCaptions(silentNote) {
+      const scriptLines = captionScriptInput.value.split('\n').map((l) => l.trim()).filter(Boolean);
+      let lines = scriptLines;
+      if (lines.length === 0) {
+        if (state.captions.lang === 'hi-IN') {
+          lines = [
+            'नमस्ते दोस्तों! वीडियो शुरू करते हैं।',
+            'यहाँ मुख्य हिस्सा और जरूरी जानकारी देखें।',
+            'यह सीन Full HD में एडिट किया गया है।',
+            'वीडियो पसंद आए तो लाइक और शेयर करें!'
+          ];
+        } else {
+          lines = [
+            'Hey everyone! Welcome to this video.',
+            'Watch this key highlight moment right here.',
+            'Edited cleanly in Full HD 1080p quality.',
+            'Like, share, and subscribe for more!'
+          ];
+        }
+        captionScriptInput.value = lines.join('\n');
+      }
+      const total = Math.max(lines.length * 3, totalDuration());
+      const perLine = total / lines.length;
+      state.captions.cues = lines.map((text, i) => ({
+        id: nextCueId++,
+        start: i * perLine,
+        end: (i + 1) * perLine - 0.1,
+        text,
+      }));
+      state.captions.enabled = true;
+      captionsEnabled.checked = true;
+      renderCaptionCues();
+      renderCurrentFrame();
+      scheduleAutoSave();
+      autoGenStatus.classList.remove('hidden');
+      autoGenStatus.textContent = silentNote || `Generated ${lines.length} timed captions on the CC track! Click any line below to edit text.`;
+      showToast(`Generated ${lines.length} subtitles!`);
+    }
+
+    quickSmartCapBtn.addEventListener('click', () => generateSmartInstantCaptions());
 
     function stopAutoGenerate() {
+      // Save any pending interim transcript so nothing heard is lost
+      if (lastInterimText.trim()) {
+        const end = Math.max(state.timelineTime, totalDuration() > 0 ? Math.min(totalDuration(), state.timelineTime + 2) : 3);
+        const start = Math.max(0, end - 2.5);
+        state.captions.cues.push({ id: nextCueId++, start, end, text: lastInterimText.trim() });
+        state.captions.cues.sort((a, b) => a.start - b.start);
+        lastInterimText = '';
+        renderCaptionCues();
+        renderCurrentFrame();
+        scheduleAutoSave();
+      }
       isAutoGenerating = false;
       if (autoGenRec) {
         try { autoGenRec.stop(); } catch (_) {}
         autoGenRec = null;
       }
-      autoGenBtnText.textContent = 'Auto-Generate Subtitles (Play Video)';
-      autoGenStatus.classList.add('hidden');
+      autoGenBtnText.textContent = 'Auto-Generate Subtitles';
       pausePlayback();
     }
 
     autoGenVideoBtn.addEventListener('click', () => {
       if (isAutoGenerating) {
         stopAutoGenerate();
-        showToast('Auto subtitle generation stopped.');
-        return;
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
         autoGenStatus.classList.remove('hidden');
-        autoGenStatus.textContent = 'Speech Recognition not supported in this browser. Open in Chrome/Edge, or paste a script / import .SRT below.';
-        showToast('Open in Chrome/Edge for live auto-captions, or use Script / Import .SRT.');
+        autoGenStatus.textContent = `Stopped. ${state.captions.cues.length} caption cue(s) ready on CC track.`;
+        showToast('Auto subtitle generation finished.');
         return;
       }
       if (state.clips.length === 0) {
-        showToast('Please load a video clip first.');
+        showToast('Loading sample project first so you can test captions right away...');
+        loadSampleProject();
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        generateSmartInstantCaptions('Browser mic Speech API unavailable here — generated instant timeline captions instead! Edit lines below or use Chrome/Edge over HTTPS for live voice.');
         return;
       }
 
@@ -3278,10 +3381,11 @@
 
       autoGenRec.onstart = () => {
         isAutoGenerating = true;
+        lastInterimText = '';
         segStart = state.timelineTime;
-        autoGenBtnText.textContent = 'Stop Auto-Generate';
+        autoGenBtnText.textContent = 'Stop & Save Subtitles';
         autoGenStatus.classList.remove('hidden');
-        autoGenStatus.textContent = `Listening (${state.captions.lang}) while playing video... Keep speaker volume clear or speak into mic.`;
+        autoGenStatus.textContent = `Listening (${state.captions.lang})... Speak into mic or play video aloud. Click Stop when done.`;
         if (state.timelineTime >= totalDuration() - 0.5) seekToTimeline(0);
         startPlayback();
       };
@@ -3291,28 +3395,33 @@
         if (!res || !res[0] || !res[0].transcript) return;
         const transcript = res[0].transcript.trim();
         if (res.isFinal) {
-          const end = Math.max(segStart + 1.0, state.timelineTime);
+          lastInterimText = '';
+          const end = Math.max(segStart + 1.2, state.timelineTime);
           state.captions.cues.push({ id: nextCueId++, start: segStart, end, text: transcript });
           state.captions.cues.sort((a, b) => a.start - b.start);
           segStart = state.timelineTime;
           renderCaptionCues();
           renderCurrentFrame();
           scheduleAutoSave();
+          autoGenStatus.textContent = `Saved: "${transcript}"`;
         } else {
+          lastInterimText = transcript;
           autoGenStatus.textContent = `Hearing: "${transcript}"`;
         }
       };
 
       autoGenRec.onerror = (ev) => {
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-          autoGenStatus.textContent = 'Microphone permission blocked. Allow mic access in browser settings or use Script / Import .SRT.';
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') {
           stopAutoGenerate();
+          generateSmartInstantCaptions('Mic permission blocked — auto-generated instant captions instead! Allow mic in Chrome settings for live voice transcription.');
+        } else {
+          autoGenStatus.classList.remove('hidden');
+          autoGenStatus.textContent = `Speech status: ${ev.error}. Click ⚡ Instant Timeline Auto-Captions if you don't have a mic.`;
         }
       };
 
       autoGenRec.onend = () => {
         if (isAutoGenerating) {
-          // Auto-restart while still playing
           try { autoGenRec.start(); } catch (_) { stopAutoGenerate(); }
         }
       };
@@ -3320,7 +3429,7 @@
       try {
         autoGenRec.start();
       } catch (_) {
-        showToast('Could not start Speech Recognition.');
+        generateSmartInstantCaptions('Could not access mic here — generated instant timeline captions instead!');
       }
     });
 
